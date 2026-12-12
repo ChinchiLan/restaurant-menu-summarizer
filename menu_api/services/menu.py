@@ -59,13 +59,10 @@ class MenuService:
         lower = page.text.lower()
         positions = [lower.find(word) for word in ("menu", "poledn", "oběd")]
         start = max(0, min((p for p in positions if p >= 0), default=0) - 100)
-        logger.info(
-            "Downloaded text near menu (max 800 chars): %r", page.text[start : start + 800]
-        )
+        logger.info("Downloaded text near menu (max 800 chars): %r", page.text[start : start + 800])
         if detected:
             logger.info(
-                "Starting AI extraction for %s (%s); "
-                "input limited to 5000 text / 2500 HTML chars",
+                "Starting AI extraction for %s (%s); input limited to 5000 text / 2500 HTML chars",
                 requested,
                 day,
             )
