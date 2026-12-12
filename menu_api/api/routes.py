@@ -16,9 +16,7 @@ router = APIRouter()
 
 @router.get("/health")
 async def health(request: Request):
-    db = request.app.state.menu_service.cache.connection()
-    async with db.execute("SELECT 1") as cursor:
-        await cursor.fetchone()
+    await request.app.state.menu_service.cache.check_health()
     return {"status": "ok"}
 
 
