@@ -1,0 +1,19 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHON_CACHE_PATH=/app/data/python-cache.db
+
+WORKDIR /app
+COPY pyproject.toml requirements.lock.txt ./
+COPY menu_api ./menu_api
+RUN pip install --no-cache-dir -c requirements.lock.txt . \
+    && useradd --create-home appuser \
+    && mkdir /app/data \
+    && chown appuser:appuser /app/data
+
+USER appuser
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health', timeout=3)" || exit 1
+CMD ["python", "-m", "uvicorn", "menu_api.main:app", "--host", "0.0.0.0", "--port", "3000"]
