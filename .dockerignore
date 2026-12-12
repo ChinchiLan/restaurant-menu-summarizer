@@ -1,4 +1,13 @@
 node_modules
+.venv
+__pycache__
+**/__pycache__
+.pytest_cache
+.ruff_cache
+*.egg-info
+python_tests
+*.db
+*.db-journal
 .git
 .env
 dist

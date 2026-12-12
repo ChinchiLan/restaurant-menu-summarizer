@@ -1,266 +1,191 @@
 # Restaurant Menu Summarizer
 
-Node.js backend API for extracting and summarizing restaurant menus using LLM.
+Python/FastAPI backend that turns Czech restaurant daily-menu pages into validated JSON, caches the unfiltered results in SQLite, and filters meals by budget and excluded allergens.
 
-## 🚀 Setup
+The project started as a TypeScript/Express API. Python is now the primary backend; the original implementation is retained for comparison and rollback. This is the extraction foundation for a planned personalized and team lunch assistant. A frontend, agent, RAG, MCP integration and cloud deployment are not implemented yet.
 
-### 1. Install dependencies
+## What works
 
-```bash
-npm install
+- Authenticated `POST /api/summarize` with URL, calendar date and optional preferences.
+- Static HTML retrieval with size limits, redirect checks and public-address validation.
+- A daily-menu pre-check that ignores navigation links and skips all model calls when no evidence is found.
+- OpenAI extraction with validated output, bounded price-normalization tool calls, timeouts and transient retries.
+- SQLite cache keyed by URL and date, expiring at the next Europe/Prague calendar day. Preferences are applied after caching.
+- Unknown prices/allergens preserved as `null`; explicit, predictable filtering rules.
+- Interactive API documentation, health checks and diagnostic logs.
+- Automated API, scraper, model-adapter, configuration and cache tests using mocked external calls.
+
+## Run locally (PowerShell)
+
+Requires Python 3.12 or newer. Run commands from the repository root.
+
+First-time installation:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -c requirements.lock.txt -e ".[dev]"
+Copy-Item .env.example .env
 ```
 
-### 2. Configure environment variables
+Only copy `.env.example` if `.env` does not already exist. Set your own `API_KEY` and `OPENAI_API_KEY` in `.env`. The first protects this API; the second authenticates paid OpenAI calls. Never commit either secret. Health checks and mocked tests do not need an OpenAI key.
 
-Create a `.env` file based on `.env.example`:
+If you already installed the project, do not recreate `.venv` or overwrite `.env`.
 
-```bash
-cp .env.example .env
+Start:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn menu_api.main:app --reload --host 127.0.0.1 --port 3000
 ```
 
-Fill in the following variables:
+Keep the terminal open. Stop with **Ctrl+C**. Activation is optional because the command selects the project's Python explicitly. Stop any Node server using port 3000 first.
 
-```env
-# OpenAI API key for menu extraction
-OPENAI_API_KEY=your_openai_api_key_here
+- Health: <http://127.0.0.1:3000/health>
+- Interactive docs: <http://127.0.0.1:3000/docs>
+- OpenAPI schema: <http://127.0.0.1:3000/openapi.json>
 
-# API Key for endpoint authentication
-API_KEY=your_secret_api_key_here
+In IntelliJ, select `.venv/Scripts/python.exe` as the interpreter. See [the Python guide](PYTHON_GUIDE.md) for a one-time Run configuration.
 
-# Logging level
-LOG_LEVEL=info
-```
+## Use with Insomnia or Postman
 
-**Generate API key:**
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
+Create a **POST** request to `http://127.0.0.1:3000/api/summarize`, choose a **JSON** body, and set header `x-api-key` to your own `API_KEY`. `Authorization: Bearer <API_KEY>` also works.
 
-### 3. Run the application
+Example request (replace the date with one actually covered by the page):
 
-**Development:**
-```bash
-npm run dev
-```
-
-**Production:**
-```bash
-npm run build
-npm start
-```
-
-**Docker:**
-```bash
-docker compose up --build
-```
-
-### 4. Run tests
-
-```bash
-npm test
-```
-
----
-
-## 📡 API Endpoints
-
-### POST `/api/summarize`
-
-Extracts menu from restaurant URL for the specified date.
-
-**Authentication:** Requires API key in `x-api-key` header or `Authorization: Bearer <key>`
-
-**Request:**
 ```json
 {
-  "url": "https://restaurace.cz",
-  "date": "2025-11-24",
+  "url": "https://www.nejendvorek.cz/jidelni-listek",
+  "date": "2026-12-12",
   "preferences": {
-    "price": 150,
-    "allergens": [7, 3]
+    "price": 200,
+    "allergens": [7]
   }
 }
 ```
 
-**Response:**
+Omit `preferences` to inspect the complete extracted menu before filtering. The URL must point to a page that already contains menu text; the app does not search for menus elsewhere on the site.
+
+Illustrative response, not a claim about that restaurant's actual food:
+
 ```json
 {
-  "restaurant_name": "Restaurace XYZ",
-  "date": "2025-11-24",
-  "day_of_week": "Neděle",
+  "restaurant_name": "Example restaurant",
+  "date": "2026-12-12",
+  "day_of_week": "Sobota",
   "menu_items": [
     {
-      "name": "Hovězí vývar",
-      "price": 45,
-      "allergens": ["1", "3"],
-      "weight": "350ml",
-      "category": "polévka"
+      "name": "Vegetable soup",
+      "category": "polévka",
+      "price": 55.0,
+      "allergens": ["9"],
+      "weight": "250 ml"
     }
   ],
   "daily_menu": true,
-  "recommendedMeal": "Hovězí vývar"
+  "recommendedMeal": "Vegetable soup"
 }
 ```
 
-**Example with curl:**
-```bash
-curl -X POST http://localhost:3000/api/summarize \
-  -H "x-api-key: your-api-key-here" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "url": "https://restaurace.cz",
-    "date": "2025-11-24"
-  }'
+### Response and filter rules
+
+- `price` is a maximum in Kč; unknown prices do not pass it.
+- `allergens` lists numbers to **exclude**, not include. If exclusions are supplied, unknown allergen information (`null`) is also excluded; a known empty list can pass.
+- `daily_menu` describes whether extraction found items **before filters**. It can be `true` while `menu_items` is empty because preferences excluded everything.
+- `daily_menu: false` means no applicable daily menu was detected/extracted. It is not proof the restaurant has no menu; detection can miss unsupported content.
+- `recommendedMeal` is the first matching item, not an AI ranking. It is `null` when preferences are omitted or nothing matches.
+- Extracted allergens must be checked with the restaurant; the filter does not certify allergy safety.
+
+Failures use a stable envelope:
+
+```json
+{
+  "error": {
+    "code": "restaurantMenuSummarizer/scraper/noReadableContent",
+    "message": "The page was downloaded, but no readable text could be extracted. It may require JavaScript or contain an image/PDF menu. Daily menu availability could not be determined.",
+    "details": {}
+  }
+}
 ```
 
----
+| Status | Meaning |
+|---|---|
+| 400 | Invalid input or disallowed URL |
+| 401 | Missing/incorrect API key |
+| 500 | Server configuration or unexpected internal error |
+| 502 | Website retrieval, unsupported/empty content, model call or invalid model output |
+| 504 | Overall processing timeout |
 
-## 🛠️ Technologies
+## How it works
 
-- **Node.js** + **TypeScript**
-- **Express** - REST API framework
-- **OpenAI API** - LLM for menu extraction
-- **Cheerio** - HTML parsing
-- **SQLite** - Persistent caching
-- **Zod** - Input validation
-- **Jest** - Testing framework
+Authenticate → validate → cache lookup → download HTML → daily-menu pre-check → parallel menu/name extraction → validate and normalize → cache unfiltered result → apply preferences → JSON.
 
----
+| Location | Responsibility |
+|---|---|
+| `menu_api/main.py` | App factory, startup and cleanup of database/HTTP/model clients |
+| `menu_api/api/` | Routes, authentication, dependencies and error handlers |
+| `menu_api/services/` | Menu workflow, scraping, OpenAI adapter and SQLite cache |
+| `menu_api/core/` | Settings, application errors and retry policy |
+| `menu_api/models.py` | Request, extraction and response validation |
+| `menu_api/prompts.py` | Model instructions |
+| `python_tests/` | Mocked automated tests |
+| `src/`, `tests/` | Retained TypeScript implementation and tests |
 
-## 📂 Project Structure
+## Configuration
 
-```
-src/
-├── controllers/        # Request handlers
-├── services/           # Business logic
-│   ├── menu.service.ts
-│   ├── llm.service.ts
-│   ├── scraper.service.ts
-│   └── cache.service.ts
-├── middleware/         # Express middleware
-│   └── auth.middleware.ts
-├── validators/         # Zod schemas
-├── errors/             # Custom error classes
-├── utils/              # Helpers
-├── constants/          # Constants & config
-├── types/              # TypeScript types
-└── prompts/            # LLM prompts
+Settings read root `.env`; environment variables override it. The existing `.env` and Node cache are preserved.
 
-tests/
-├── unit/               # Unit tests
-└── integration/        # Integration tests
-```
+| Variable | Default / purpose |
+|---|---|
+| `API_KEY` | Required for protected requests |
+| `OPENAI_API_KEY` | Required when extraction calls the model; API credit is separate from ChatGPT subscriptions |
+| `OPENAI_MODEL` | `gpt-4o-mini` |
+| `PYTHON_CACHE_PATH` | `python-cache.db` at the repository root |
+| `REQUEST_TIMEOUT_SECONDS` | `90` |
+| `MAX_PAGE_BYTES` | `2000000` |
+| `LOG_LEVEL` | `info`; use `debug` for additional diagnostics |
 
----
+The terminal shows cache hits/misses, fetched bytes, text length, pre-check outcome, extracted item count and filtering counts. Cached results skip fresh extraction, including cached empty results. Page content may change during the day while the cached result remains valid until midnight.
 
-## 🔐 Security
+## Tests and checks
 
-- API key authentication required
-- Input validation with Zod schemas
-- URL sanitization (only HTTP/HTTPS)
-- Error handling with custom error codes
-- Structured logging
-
----
-
-## 📝 Features
-
-✅ Web scraping (Cheerio)  
-✅ LLM-based menu extraction (OpenAI)  
-✅ Structured JSON output  
-✅ Function calling for price normalization  
-✅ SQLite caching with TTL  
-✅ Czech weekday detection  
-✅ Category inference  
-✅ Preferences filtering (price, allergens)  
-✅ API key authentication  
-✅ Comprehensive error handling  
-✅ Unit + integration tests  
-✅ Docker support  
-
----
-
-## 🌐 Web Content Retrieval Method
-
-**Selected variant: Variant A - Custom Scraper (Cheerio)**
-
-The assignment offered two approaches:
-- **Variant A:** Custom scraper (Cheerio, Puppeteer, Playwright, BeautifulSoup)
-- **Variant B:** LLM built-in search/web fetch (Claude web search, Perplexity API)
-
-I chose **Variant A (custom scraper)** over LLM web fetch because:
-
-- **Reliability:** LLM web fetch APIs are inconsistent – sometimes return empty results, irrelevant content, or fail to find the correct page. Custom scraper provides predictable, repeatable results.
-- **Cost efficiency:** LLM web fetch requires two LLM calls (fetch + extract), while custom scraper uses free HTTP requests and only one LLM call for extraction.
-- **Control:** Direct access to raw HTML ensures we get exactly what's on the page, with full control over error handling and content extraction.
-- **Dependencies:** Custom scraper has no external API dependencies or rate limits beyond the restaurant website itself.
-
-**Why Cheerio specifically?**
-
-Since the project is built in Node.js, BeautifulSoup (Python) was excluded. Between Cheerio, Puppeteer, and Playwright, I chose Cheerio because:
-
-- Puppeteer/Playwright are headless browsers – overkill for simple HTML downloading
-- We only need static HTML parsing, not JavaScript rendering or anti-bot protection
-- Cheerio is lightweight, fast, and sufficient for extracting text content from static pages
-- Reduces Docker image size and performance overhead compared to full browser instances
-
----
-
-## 💭 Project Considerations
-
-I focused on creating a clean, maintainable architecture with clear separation of concerns. Services are implemented as class-based modules with single exported instances, making the codebase testable and easy to understand. I prioritized code readability through consistent naming conventions, extracted constants for magic numbers, and added comments where logic is complex. The two-step LLM extraction pipeline (raw extraction → price normalization) provides better control and error handling, while the tool calling implementation demonstrates understanding of OpenAI's function calling capabilities, even though post-processing would be simpler. Input validation using Zod as a single source of truth ensures type safety at runtime, and structured error handling with custom error classes provides clear, actionable feedback. The pre-check mechanism for daily menu indicators is a practical cost optimization that prevents expensive LLM calls on à la carte menu pages, showing real-world thinking about API costs and efficiency.
-
-Beyond core functionality, I added features that provide real user value: preferences filtering by price and allergens allows users to find meals that match their dietary needs and budget constraints, and the recommended meal feature suggests the first matching item. The caching strategy using SQLite with URL+date keys ensures repeated requests don't trigger unnecessary LLM calls, while the date-based TTL mechanism (invalidates at midnight local time) keeps the cache fresh and ensures menus from previous days are never reused. Cache entries are valid only for the specific calendar date they were created for, with automatic cleanup of expired entries on startup and at midnight. Several edge cases are handled gracefully: empty menus return `daily_menu: false` rather than errors, invalid URLs are caught early with Zod validation, and LLM failures propagate proper error codes with retry logic and exponential backoff. However, some scenarios could be improved: handling image-only menus would require OCR integration, holiday detection could prevent requests to closed restaurants, and real-time menu updates during the day aren't currently supported (cache is date-based, not time-based). For production use, I would consider adding rate limiting, request queuing for high-traffic scenarios, webhook notifications for menu changes, and potentially a more sophisticated caching strategy with Redis for distributed deployments. The current implementation prioritizes simplicity, correctness, and maintainability over advanced features, which aligns well with the assignment scope.
-
----
-
-## 🧪 Test URLs
-
-For testing purposes, you can use these restaurant URLs:
-
-- **https://www.ukaplickychrudim.cz/menu/tydenni-menu/** - Weekly menu with daily items
-- **https://www.nejendvorek.cz/jidelni-listek** - Daily menu with structured format
-- **https://www.tlustakachna.cz/jidelni-listek/** - À la carte menu only (no daily menu) - used to test the pre-check functionality that skips LLM calls for non-daily menu pages
-
----
-
-## 📊 Testing
-
-```bash
-# All tests
-npm test
-
-# Specific test suite
-npm test -- tests/unit/llm.test.ts
-
-# Coverage
-npm test -- --coverage
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m ruff check menu_api python_tests
+.\.venv\Scripts\python.exe -m ruff format --check menu_api python_tests
+.\.venv\Scripts\python.exe -m pip check
 ```
 
-**Test suites:** 7  
-**Tests:** 82  
-**Coverage:** Unit + Integration (~90%+)
+Tests do not contact restaurants or incur model charges. They cover authentication, validation, routes, cache persistence/expiry, filtering, scraper failures and redirects, unsafe addresses, model validation, tool limits and retry behavior. Mocked tests cannot establish extraction accuracy on arbitrary live menus.
 
----
+`requirements.lock.txt` records the tested Python 3.12 dependency versions, including development tools. `pyproject.toml` defines supported version ranges; install with `-c requirements.lock.txt` to use the snapshot. It is not a hash-verified or cross-platform dependency lock.
 
-## 🚨 Error Codes
+## Docker
 
-| Code | Status | Description |
-|------|--------|-------------|
-| `restaurantMenuSummarizer/validation/urlEmpty` | 400 | Missing URL |
-| `restaurantMenuSummarizer/validation/invalidUrlFormat` | 400 | Invalid URL format |
-| `restaurantMenuSummarizer/validation/dateEmpty` | 400 | Missing date |
-| `restaurantMenuSummarizer/validation/invalidDateFormat` | 400 | Invalid date format |
-| `restaurantMenuSummarizer/auth/apiKeyMissing` | 401 | Missing API key |
-| `restaurantMenuSummarizer/auth/unauthorized` | 401 | Invalid API key |
-| `restaurantMenuSummarizer/scraper/fetchFailed` | 502 | Failed to fetch URL |
-| `restaurantMenuSummarizer/scraper/htmlEmpty` | 502 | Empty HTML response |
-| `restaurantMenuSummarizer/llm/invalidJson` | 500 | Invalid JSON from LLM |
-| `restaurantMenuSummarizer/llm/extractionFailed` | 500 | LLM extraction failed |
-| `restaurantMenuSummarizer/menuSchema/invalidSchema` | 500 | Invalid menu schema |
+With Docker Engine/Desktop and Compose installed and running:
 
----
+```powershell
+docker compose -f compose.python.yml up --build -d
+docker compose -f compose.python.yml logs -f backend
+docker compose -f compose.python.yml down
+```
 
-## 📄 License
+The Python container runs as a non-root user, binds host port 3000 to localhost, checks `/health` and stores its database in the `python-menu-data` volume. `down` keeps that volume. Do not run Node and Python Compose services on the same host port.
 
-MIT
+Docker execution is not yet verified in this workspace because Docker is unavailable. See [migration verification notes](docs/python-migration.md) for the recorded checks and remaining boundaries.
+
+## Known limitations and deployment boundary
+
+- No JavaScript execution, day-tab clicking, iframe following, image/PDF/OCR extraction or automatic menu discovery. A partially readable page can still hide its actual menu in an iframe and be misclassified as non-daily.
+- Daily-menu detection is heuristic. The model sees at most 5000 text characters and 2500 HTML characters for extraction, so long pages can omit relevant sections. An empty extraction does not explain whether a date is missing or content was overlooked.
+- Model output is probabilistic. Source menu dates, prices and allergens need real-world evaluation; the app must not invent missing information.
+- Provider rate/quota failures currently use the generic `llm/extractionFailed` response; diagnostics include the exception class. RateLimitError can mean either traffic limits or exhausted API credit.
+- This is a local portfolio backend, not a production deployment. URL/DNS checks reduce SSRF risk but do not prevent DNS rebinding between validation and connection. Before public exposure, add network-enforced egress restrictions, request-body limits, rate limiting and operational monitoring.
+
+## Migration and next steps
+
+Core backend behavior has been migrated to Python and is covered by the automated suite. The original Node backend remains available with its own package files and Docker setup: [legacy Node instructions](docs/legacy-node.md). Migration differences and verification evidence are in [the migration notes](docs/python-migration.md).
+
+Planned, not delivered: Next.js frontend, saved preferences, team lunch selection, bounded agent/MCP demonstrations and Azure deployment. Retrieval will be added only for a use case that needs it.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
