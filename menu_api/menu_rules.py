@@ -35,6 +35,7 @@ def apply_preferences(menu: RestaurantMenu, preferences: Preferences | None) -> 
     if preferences is None:
         return menu.model_copy(update={"recommendedMeal": None}, deep=True)
 
+    menu = menu.model_copy(deep=True)
     excluded = set(map(str, preferences.allergens or []))
     items = [
         item
@@ -55,5 +56,4 @@ def apply_preferences(menu: RestaurantMenu, preferences: Preferences | None) -> 
             "menu_items": items,
             "recommendedMeal": items[0].name if items else None,
         },
-        deep=True,
     )
