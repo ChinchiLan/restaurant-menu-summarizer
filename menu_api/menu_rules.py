@@ -30,7 +30,6 @@ def has_daily_menu(text: str, html: str | None = None) -> bool:
     return False
 
 
-
 def apply_preferences(menu: RestaurantMenu, preferences: Preferences | None) -> RestaurantMenu:
     """Filter a copy of the menu, leaving the cached extraction unchanged."""
     if preferences is None:
