@@ -4,10 +4,10 @@ import asyncio
 import logging
 from urllib.parse import urlsplit
 
-from menu_api.menu_rules import DAYS, apply_preferences, has_daily_menu
 from menu_api.models import RestaurantMenu, SummarizeRequest
 from menu_api.services.cache import MenuCache
 from menu_api.services.llm import MenuLLM
+from menu_api.services.menu_rules import DAYS, apply_preferences, has_daily_menu
 from menu_api.services.scraper import Scraper
 
 logger = logging.getLogger("uvicorn.error.menu_api.services.menu")

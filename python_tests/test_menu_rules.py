@@ -2,8 +2,8 @@ from datetime import date
 
 import pytest
 
-from menu_api.menu_rules import apply_preferences, has_daily_menu
 from menu_api.models import MenuItem, Preferences, RestaurantMenu
+from menu_api.services.menu_rules import apply_preferences, has_daily_menu
 
 
 @pytest.mark.parametrize(

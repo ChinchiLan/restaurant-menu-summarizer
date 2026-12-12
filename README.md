@@ -123,7 +123,7 @@ Authenticate → validate → cache lookup → download HTML → daily-menu pre-
 | `menu_api/main.py` | App factory, startup and cleanup of database/HTTP/model clients |
 | `menu_api/api/` | Routes, authentication, dependencies and error handlers |
 | `menu_api/services/` | Menu workflow, scraping, OpenAI adapter and SQLite cache |
-| `menu_api/menu_rules.py` | Daily-menu detection and preference filtering |
+| `menu_api/services/menu_rules.py` | Daily-menu detection and preference filtering |
 | `menu_api/core/` | Settings, application errors and retry policy |
 | `menu_api/models.py` | Request, extraction and response validation |
 | `menu_api/prompts.py` | Model instructions |
