@@ -30,7 +30,7 @@ Allergen names follow [EU Regulation 1169/2011 Annex II](https://eur-lex.europa.
 
 ## Checks
 
-Next.js regenerates `next-env.d.ts` and route types during dev/build/type generation. They are ignored by Git. The typecheck command generates these first, so it also works on a fresh checkout.
+Next.js regenerates `next-env.d.ts` and route types during dev/build/type generation. They are ignored by Git. The typecheck command generates these first, so it also works on a fresh checkout. Production builds also generate standalone output for `frontend/Dockerfile`; the container runs `node server.js` on port 3001 and receives backend configuration at runtime.
 
 ```powershell
 npm run typecheck
@@ -40,7 +40,7 @@ npm run build
 npm run test:e2e
 ```
 
-Vitest covers invalid URL/date/budget/allergen inputs, Prague midnight/DST offsets, optional preferences, private-key forwarding, oversized bodies, malformed upstream data, safe error responses, loading, duplicate submission prevention, null values, empty menus and filtered-out results. Playwright covers real interactions and layout at desktop and 375-pixel mobile widths, with screenshot output in ignored `test-results/`. Browser extraction responses are mocked, so no OpenAI calls are made. Playwright uses installed Google Chrome; its config can be changed to bundled Chromium if needed.
+Vitest covers invalid URL/date/budget/allergen inputs, Prague midnight/DST offsets, optional preferences, private-key forwarding, oversized bodies, malformed upstream data, safe error responses, loading, duplicate submission prevention, null values, empty menus and filtered-out results. Playwright covers real interactions and layout at desktop and 375-pixel mobile widths, with screenshot output in ignored `test-results/`. Browser extraction responses are mocked, so no OpenAI calls are made. Local Playwright uses installed Google Chrome; CI installs and uses bundled Chromium.
 
 ## Limits
 

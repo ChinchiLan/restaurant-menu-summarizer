@@ -1,0 +1,5 @@
+subscription_id = "00000000-0000-0000-0000-000000000000"
+name            = "menu-demo"
+location        = "westeurope"
+admin_cidr      = "203.0.113.10/32"
+ssh_public_key  = "ssh-ed25519 REPLACE_WITH_YOUR_PUBLIC_KEY"

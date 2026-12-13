@@ -11,6 +11,12 @@ python_tests
 *.db-journal
 .git
 .env
+.env.*
+**/.env*
+!**/.env.example
+.idea
+infra
+.github
 dist
 cache.db
 logs

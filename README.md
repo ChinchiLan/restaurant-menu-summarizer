@@ -2,7 +2,7 @@
 
 Python/FastAPI backend that turns Czech restaurant daily-menu pages into validated JSON, caches the unfiltered results in SQLite, and filters meals by budget and excluded allergens.
 
-The project started as a TypeScript/Express API. Python is now the primary backend; the original implementation is retained for comparison and rollback. A Next.js frontend provides a simple daily-menu form and readable results. The project focuses on daily-menu extraction and summarization; cloud deployment is not implemented yet.
+The project started as a TypeScript/Express API. Python is now the primary backend; the original implementation is retained for comparison and rollback. A Next.js frontend provides a simple daily-menu form and readable results. Docker runs both applications together, GitHub Actions checks the code and containers, and Terraform describes a private Azure demo deployment.
 
 ## What works
 
@@ -220,14 +220,22 @@ Tests do not contact restaurants or incur model charges. They cover authenticati
 With Docker Engine/Desktop and Compose installed and running:
 
 ```powershell
-docker compose -f compose.python.yml up --build -d
-docker compose -f compose.python.yml logs -f backend
-docker compose -f compose.python.yml down
+docker compose -f compose.yml up --build --wait --wait-timeout 180
+docker compose -f compose.yml logs -f
+docker compose -f compose.yml down
 ```
 
-The Python container runs as a non-root user, binds host port 3000 to localhost, checks `/health` and stores its database in the `python-menu-data` volume. `down` keeps that volume. Do not run Node and Python Compose services on the same host port.
+Stop your development servers first to free ports 3000 and 3001. Open <http://127.0.0.1:3001>. The root `.env` supplies `API_KEY` and `OPENAI_API_KEY`; the frontend receives only the backend key and talks to `http://backend:3000` inside Docker. `frontend/.env.local` is not used by Compose. Secrets are excluded from both image build contexts and are supplied only at runtime.
 
-Docker execution is not yet verified in this workspace because Docker is unavailable. See [migration verification notes](docs/python-migration.md) for the recorded checks and remaining boundaries.
+Both containers run as non-root users and have health checks. Compose waits for FastAPI before starting Next.js. The Python cache is stored in the `python-menu-data` named volume; `down` keeps it, while `down --volumes` deletes it. The Next.js image uses standalone output and includes the generated browser assets. Host ports bind only to localhost. `compose.python.yml` remains available for a backend-only container, and `docker-compose.yml` retains the legacy TypeScript setup; always specify `-f` explicitly.
+
+Docker is unavailable on the development machine. The CI container job builds both images, checks startup and proxy authentication, scans browser assets for the test key and verifies that the volume survives container recreation. It uses no real OpenAI key.
+
+## CI and Azure infrastructure
+
+`.github/workflows/ci.yml` runs on pull requests and pushes to main. Separate jobs check Python tests/lint/dependencies, frontend lint/types/tests/build and desktop/mobile Chromium interactions, Docker startup/integration, and Terraform formatting/validation/mock tests. Tests use mocked extraction responses and incur no model charges. Workflow permissions are read-only; CI receives no Azure or production API credentials and never runs Terraform apply.
+
+`infra/` describes an Azure Ubuntu VM, disk, network and SSH access limited to your public IP. Docker runs the same Compose stack on that VM. The frontend is accessed through an SSH tunnel, so a paid model endpoint is not exposed publicly. See [Azure setup, PowerShell commands and limitations](infra/README.md). Terraform code is prepared and tested without creating cloud resources; an actual Azure deployment remains a separate step.
 
 ## Known limitations and deployment boundary
 
@@ -241,7 +249,7 @@ Docker execution is not yet verified in this workspace because Docker is unavail
 
 Core backend behavior has been migrated to Python and is covered by the automated suite. The original Node backend remains available with its own package files and Docker setup: [legacy Node instructions](docs/legacy-node.md). Migration differences and verification evidence are in [the migration notes](docs/python-migration.md).
 
-Planned, not delivered: deployment verification and cloud deployment. User accounts, team selection and agent-based recommendations are outside the current scope. The frontend is a local interface, not a public authentication or rate-limiting system; before hosting it publicly, protect the proxy against unauthorized paid model usage. A hosting platform must allow requests lasting at least 110 seconds. FastAPI's default deadline is 90 seconds, the proxy's is 100 seconds and the browser's is 115 seconds.
+Actual Azure provisioning and deployment verification remain to be done. User accounts, team selection and agent-based recommendations are outside the current scope. The frontend is not a public authentication or rate-limiting system; before hosting it publicly, protect the proxy against unauthorized paid model usage. A hosting platform must allow requests lasting at least 110 seconds. FastAPI's default deadline is 90 seconds, the proxy's is 100 seconds and the browser's is 115 seconds.
 
 ## License
 
