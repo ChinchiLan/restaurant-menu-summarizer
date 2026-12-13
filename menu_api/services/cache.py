@@ -49,6 +49,10 @@ class MenuCache:
             raise RuntimeError("Cache is not initialized")
         return self.db
 
+    async def check_health(self) -> None:
+        async with self.connection().execute("SELECT 1") as cursor:
+            await cursor.fetchone()
+
     async def get(self, url: str, requested_date: str) -> RestaurantMenu | None:
         async with self.lock:
             db = self.connection()

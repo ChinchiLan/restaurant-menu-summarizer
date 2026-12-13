@@ -2,7 +2,7 @@
 
 Python/FastAPI backend that turns Czech restaurant daily-menu pages into validated JSON, caches the unfiltered results in SQLite, and filters meals by budget and excluded allergens.
 
-The project started as a TypeScript/Express API. Python is now the primary backend; the original implementation is retained for comparison and rollback. This is the extraction foundation for a planned personalized and team lunch assistant. A frontend, agent, RAG, MCP integration and cloud deployment are not implemented yet.
+The project started as a TypeScript/Express API. Python is now the primary backend; the original implementation is retained for comparison and rollback. The project focuses on daily-menu extraction and summarization. A frontend and cloud deployment are not implemented yet.
 
 ## What works
 
@@ -123,6 +123,7 @@ Authenticate → validate → cache lookup → download HTML → daily-menu pre-
 | `menu_api/main.py` | App factory, startup and cleanup of database/HTTP/model clients |
 | `menu_api/api/` | Routes, authentication, dependencies and error handlers |
 | `menu_api/services/` | Menu workflow, scraping, OpenAI adapter and SQLite cache |
+| `menu_api/services/menu_rules.py` | Daily-menu detection and preference filtering |
 | `menu_api/core/` | Settings, application errors and retry policy |
 | `menu_api/models.py` | Request, extraction and response validation |
 | `menu_api/prompts.py` | Model instructions |
@@ -184,7 +185,7 @@ Docker execution is not yet verified in this workspace because Docker is unavail
 
 Core backend behavior has been migrated to Python and is covered by the automated suite. The original Node backend remains available with its own package files and Docker setup: [legacy Node instructions](docs/legacy-node.md). Migration differences and verification evidence are in [the migration notes](docs/python-migration.md).
 
-Planned, not delivered: Next.js frontend, saved preferences, team lunch selection, bounded agent/MCP demonstrations and Azure deployment. Retrieval will be added only for a use case that needs it.
+Planned, not delivered: a simple Next.js frontend, deployment verification and cloud deployment. User accounts, team selection and agent-based recommendations are outside the current scope.
 
 ## License
 
