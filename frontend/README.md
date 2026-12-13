@@ -30,6 +30,8 @@ Allergen names follow [EU Regulation 1169/2011 Annex II](https://eur-lex.europa.
 
 ## Checks
 
+Next.js regenerates `next-env.d.ts` and route types during dev/build/type generation. They are ignored by Git. The typecheck command generates these first, so it also works on a fresh checkout.
+
 ```powershell
 npm run typecheck
 npm run lint
