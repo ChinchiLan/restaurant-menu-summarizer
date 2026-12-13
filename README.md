@@ -2,7 +2,7 @@
 
 Python/FastAPI backend that turns Czech restaurant daily-menu pages into validated JSON, caches the unfiltered results in SQLite, and filters meals by budget and excluded allergens.
 
-The project started as a TypeScript/Express API. Python is now the primary backend; the original implementation is retained for comparison and rollback. The project focuses on daily-menu extraction and summarization. A frontend and cloud deployment are not implemented yet.
+The project started as a TypeScript/Express API. Python is now the primary backend; the original implementation is retained for comparison and rollback. A Next.js frontend provides a simple daily-menu form and readable results. The project focuses on daily-menu extraction and summarization; cloud deployment is not implemented yet.
 
 ## What works
 
@@ -44,6 +44,62 @@ Keep the terminal open. Stop with **Ctrl+C**. Activation is optional because the
 - OpenAPI schema: <http://127.0.0.1:3000/openapi.json>
 
 In IntelliJ, select `.venv/Scripts/python.exe` as the interpreter. See [the Python guide](PYTHON_GUIDE.md) for a one-time Run configuration.
+
+## Run the complete app
+
+The frontend lives in `frontend/` and uses Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui and ESLint. Use Node.js 22.13+ (Node 22 LTS is recommended). Its dependencies and lockfile are independent of the legacy Node backend at the repository root.
+
+First-time frontend setup, from the repository root:
+
+```powershell
+cd frontend
+npm ci
+Copy-Item .env.example .env.local
+```
+
+Only copy the example if `.env.local` does not already exist. In `frontend/.env.local`, set `BACKEND_URL=http://127.0.0.1:3000` and `BACKEND_API_KEY` to the same value as `API_KEY` in the root Python `.env`. Never put the OpenAI key in the frontend configuration. Restart Next.js after changing environment variables.
+
+Run the applications in **two terminals**:
+
+```powershell
+# Terminal 1, repository root:
+.\.venv\Scripts\python.exe -m uvicorn menu_api.main:app --reload --host 127.0.0.1 --port 3000
+```
+
+```powershell
+# Terminal 2, repository root:
+cd frontend
+npm run dev
+```
+
+Open <http://127.0.0.1:3001>. Stop each process with **Ctrl+C** in its terminal. Use `npm run build` then `npm start` inside `frontend/` for a production frontend build, still bound to localhost:3001. This does not deploy the app.
+
+The browser sends only the menu URL, date and optional filters to Next.js `/api/summarize`. That server route validates the request, forwards it to FastAPI with `x-api-key`, and returns validated menu data or a safe error. `BACKEND_URL` and `BACKEND_API_KEY` are server environment variables without a `NEXT_PUBLIC_` prefix. Browser requests never contain either API key; OpenAI remains exclusively behind FastAPI. No CORS change is needed because browser requests use the same origin as the frontend.
+
+| Frontend location | Responsibility |
+|---|---|
+| `app/page.tsx`, `layout.tsx`, `globals.css` | Page, metadata, current Prague date and visual theme |
+| `components/MenuSummarizer.tsx` | Local React request state, loading, errors and results |
+| `components/MenuForm.tsx`, `AllergenSelector.tsx` | Accessible inputs and all 14 allergen exclusions |
+| `components/MenuResults.tsx`, `MenuTable.tsx` | Distinct empty states, responsive results, unknown-value labels |
+| `components/ui/` | Locally owned shadcn/ui primitives |
+| `app/api/summarize/route.ts` | Private-key proxy, bounded input, validation and timeout handling |
+| `lib/`, `types/` | Client API calls, boundary validation, dates, static allergens and API types |
+| `tests/`, `e2e/` | Mocked unit/component/proxy tests and desktop/mobile browser tests |
+
+The date defaults to today's calendar date in Europe/Prague on each page request. Leave optional filters blank to return the complete extracted menu. A successful empty response is distinguished from a failed extraction, and from a daily menu whose dishes all failed the filters. The interface does not rank or recommend dishes.
+
+Frontend verification commands, inside `frontend/`:
+
+```powershell
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run test:e2e
+```
+
+Browser tests use installed Google Chrome and mock extraction responses; they start a frontend dev server if needed. Install Chrome first, or adapt Playwright's `channel` and install its Chromium browser. Tests do not require API credit. See [frontend notes](frontend/README.md) for security boundaries, test details and implementation choices.
 
 ## Use with Insomnia or Postman
 
@@ -185,7 +241,7 @@ Docker execution is not yet verified in this workspace because Docker is unavail
 
 Core backend behavior has been migrated to Python and is covered by the automated suite. The original Node backend remains available with its own package files and Docker setup: [legacy Node instructions](docs/legacy-node.md). Migration differences and verification evidence are in [the migration notes](docs/python-migration.md).
 
-Planned, not delivered: a simple Next.js frontend, deployment verification and cloud deployment. User accounts, team selection and agent-based recommendations are outside the current scope.
+Planned, not delivered: deployment verification and cloud deployment. User accounts, team selection and agent-based recommendations are outside the current scope. The frontend is a local interface, not a public authentication or rate-limiting system; before hosting it publicly, protect the proxy against unauthorized paid model usage. A hosting platform must allow requests lasting at least 110 seconds. FastAPI's default deadline is 90 seconds, the proxy's is 100 seconds and the browser's is 115 seconds.
 
 ## License
 

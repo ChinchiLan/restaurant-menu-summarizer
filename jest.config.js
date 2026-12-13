@@ -9,7 +9,7 @@ module.exports = {
     ...tsJestTransformCfg,
   },
   testMatch: [
-    "**/tests/**/*.test.ts"
+    "<rootDir>/tests/**/*.test.ts"
   ],
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json", "node"],
   collectCoverageFrom: [
