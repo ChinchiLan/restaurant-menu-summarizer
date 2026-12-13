@@ -2,11 +2,11 @@ import { Utensils } from "lucide-react";
 
 export function Header() {
   return (
-    <header>
-      <div className="mb-5 inline-flex size-10 items-center justify-center rounded-xl bg-muted">
+    <header className="text-center">
+      <div className="mb-5 inline-flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
         <Utensils className="size-5" aria-hidden="true" />
       </div>
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
         Restaurant Menu Summarizer
       </h1>
       <p className="mt-3 text-sm text-muted-foreground">

@@ -6,9 +6,9 @@ export const dynamic = "force-dynamic";
 
 export default function Home() {
   return (
-    <div className="mx-auto min-h-screen max-w-4xl px-5 pt-12 pb-8 sm:px-8 sm:pt-20">
+    <div className="mx-auto min-h-screen max-w-4xl px-5 pt-14 pb-10 sm:px-8 sm:pt-24">
       <Header />
-      <main id="main" className="mt-7">
+      <main id="main" className="mt-8 sm:mt-10">
         <MenuSummarizer initialDate={pragueToday()} />
       </main>
     </div>

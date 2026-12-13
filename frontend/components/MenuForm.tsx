@@ -60,7 +60,7 @@ export function MenuForm({ initialDate, loading, onSubmit }: Props) {
           <Label htmlFor="url" className="sr-only">
             Restaurant menu URL
           </Label>
-          <div className="flex items-center gap-2 rounded-2xl border border-black/5 bg-white p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring/40">
+          <div className="flex items-center gap-2 rounded-2xl border border-border bg-white p-2 shadow-[0_3px_16px_-8px_#4b6c9933] focus-within:ring-2 focus-within:ring-ring/40">
             <Input
               id="url"
               name="url"
@@ -102,7 +102,7 @@ export function MenuForm({ initialDate, loading, onSubmit }: Props) {
           )}
         </div>
 
-        <div className="grid grid-cols-2 items-start gap-2 sm:flex sm:flex-wrap">
+        <div className="grid grid-cols-2 items-start gap-2 sm:flex sm:flex-wrap sm:justify-center">
           <div className="min-w-0">
             <Label htmlFor="date" className="sr-only">
               Menu date
@@ -172,11 +172,11 @@ export function MenuForm({ initialDate, loading, onSubmit }: Props) {
             />
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-center text-xs text-muted-foreground">
           URL and date required. Budget and allergens optional.
         </p>
         {(price || allergens.length > 0) && (
-          <p className="text-xs leading-5 text-muted-foreground">
+          <p className="text-center text-xs leading-5 text-muted-foreground">
             Meals with unavailable prices or allergen details may be excluded by
             your filters.
           </p>
