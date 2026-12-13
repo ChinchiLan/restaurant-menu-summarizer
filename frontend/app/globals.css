@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #eef3fa;
+  --color-secondary-foreground: #3c587e;
+  --color-muted: #f0f3f8;
+  --color-muted-foreground: #626d7d;
+  --color-accent: #e7eef8;
+  --color-accent-foreground: #3c587e;
+  --color-border: #e0e6ef;
+  --color-input: #e0e6ef;
+  --color-ring: #8ca8ce;
+  --color-destructive: #ab2929;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #253044;
+  --font-sans: Arial, Helvetica, sans-serif;
+}
+
+:root {
+  --background: #fbfcfe;
+  --foreground: #253044;
+  --primary: #4b6c99;
+  color-scheme: light;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role="checkbox"]:not([data-disabled]) {
+    cursor: pointer;
+  }
+  input {
+    color-scheme: light;
+  }
+  ::selection {
+    background: #dce8f8;
+  }
+}

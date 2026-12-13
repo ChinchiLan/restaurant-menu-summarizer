@@ -7,13 +7,21 @@ import socket
 from urllib.parse import urljoin, urlsplit
 
 import httpx
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, UnicodeDammit
 
 from menu_api.core.errors import AppError
 from menu_api.core.retry import retry
 from menu_api.models import Page
 
 logger = logging.getLogger("uvicorn.error.menu_api.services.scraper")
+
+
+def _is_public_address(value: str) -> bool:
+    address = ipaddress.ip_address(value)
+    # Older Python versions misclassify some IPv4-mapped IPv6 addresses (e.g. CGNAT).
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    return address.is_global and not address.is_multicast
 
 
 async def validate_public_url(url: str) -> None:
@@ -31,7 +39,7 @@ async def validate_public_url(url: str) -> None:
         parsed.port or (443 if parsed.scheme == "https" else 80),
         type=socket.SOCK_STREAM,
     )
-    if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
+    if not addresses or any(not _is_public_address(a[4][0]) for a in addresses):
         raise AppError("validation/unsafeUrl", "Private network URLs are not allowed", 400)
 
 
@@ -75,7 +83,16 @@ class Scraper:
                     body.extend(chunk)
                     if len(body) > self.max_bytes:
                         raise AppError("scraper/pageTooLarge", "Page exceeds size limit", 502)
-                html = body.decode(response.encoding or "utf-8", errors="replace")
+                # Prefer an explicit HTTP charset, then BOM/meta declarations and detection.
+                # response.encoding defaults to UTF-8 even when the header has no charset.
+                decoded = UnicodeDammit(
+                    bytes(body),
+                    known_definite_encodings=(
+                        [response.charset_encoding] if response.charset_encoding else []
+                    ),
+                    is_html=True,
+                )
+                html = decoded.unicode_markup or ""
                 if not html.strip():
                     raise AppError("scraper/htmlEmpty", "Empty HTML response", 502)
                 soup = BeautifulSoup(html, "html.parser")

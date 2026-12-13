@@ -142,6 +142,40 @@ def test_daily_menu_heading_still_triggers_extraction(client, payload):
     service.llm.extract_menu.assert_awaited_once()
 
 
+def test_linked_cp1250_menu_is_extracted_and_cached(client, payload, monkeypatch):
+    async def allow_test_url(url):
+        pass
+
+    monkeypatch.setattr("menu_api.services.scraper.validate_public_url", allow_test_url)
+    html = (
+        '<html><head><meta charset="windows-1250"></head><body><main>'
+        '<h2><a href="#today">Denní menu</a></h2>'
+        '<p id="today">Čtvrtek: <a href="/soup">Vývar 45 Kč</a></p>'
+        '<p><a href="/main">Řízek 145 Kč</a></p></main></body></html>'
+    )
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(
+            200, headers={"content-type": "text/html"}, content=html.encode("cp1250")
+        )
+    )
+
+    async def scrape(url):
+        async with httpx.AsyncClient(transport=transport) as http:
+            return await Scraper(http).scrape(url)
+
+    service = client.app.state.menu_service
+    service.scraper.scrape.side_effect = scrape
+    response = post(client, payload)
+    assert response.status_code == 200
+    assert response.json()["daily_menu"] is True
+    assert response.json()["menu_items"]
+    assert post(client, payload).json() == response.json()
+    service.scraper.scrape.assert_awaited_once()
+    service.llm.extract_menu.assert_awaited_once()
+    page = service.llm.extract_menu.await_args.args[0]
+    assert page.text == "Denní menu Čtvrtek: Vývar 45 Kč Řízek 145 Kč"
+
+
 def test_empty_daily_menu(client, payload):
     client.app.state.menu_service.llm.extract_menu.return_value = []
     data = post(client, payload).json()

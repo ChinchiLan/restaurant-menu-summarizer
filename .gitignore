@@ -157,6 +157,13 @@ vite.config.ts.timestamp-*
 !.vscode/settings.json
 
 # Database files
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+crash.log
 *.db
 *.db-journal
 !test-cache.db

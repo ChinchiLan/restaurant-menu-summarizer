@@ -19,6 +19,36 @@ def test_daily_menu_detection(html, expected):
     assert has_daily_menu("", html) is expected
 
 
+@pytest.mark.parametrize(
+    "content",
+    [
+        '<h1><a href="#today">Denní menu</a></h1><p>Čtvrtek: Polévka 45 Kč</p>',
+        '<h2><a href="/menu">Denní menu</a></h2><p>Čtvrtek: Polévka 45 Kč</p>',
+        '<a href="/menu"><h2>Denní menu</h2></a><p>Čtvrtek: Polévka 45 Kč</p>',
+        '<a href="#today">Denní menu</a><p id="today">Čtvrtek: Polévka 45 Kč</p>',
+        "<a>Denní menu</a><p>Čtvrtek: Polévka 45 Kč</p>",
+        '<h2>Denní menu</h2><p><a href="/soup">Polévka 45 Kč</a></p>'
+        '<p><a href="/main">Řízek 145 Kč</a></p>',
+    ],
+)
+def test_linked_menu_content_is_preserved(content):
+    assert has_daily_menu("", f"<main>{content}</main>") is True
+
+
+@pytest.mark.parametrize(
+    "navigation",
+    [
+        '<a href="/daily-menu">Polední menu</a>',
+        '<nav><a href="#today">Denní menu</a></nav>',
+        '<header><h2><a href="/menu">Denní menu</a></h2></header>',
+        '<footer><a href="/menu">Denní menu</a></footer>',
+    ],
+)
+def test_navigation_is_not_daily_menu_evidence(navigation):
+    html = f"{navigation}<main><h1>Stálá nabídka</h1><p>Polévka 98 Kč Steak 350 Kč</p></main>"
+    assert has_daily_menu("", html) is False
+
+
 def test_filters_preserve_unfiltered_menu():
     menu = RestaurantMenu(
         restaurant_name="Test",

@@ -11,14 +11,26 @@ DAYS = ("Pondělí", "Úterý", "Středa", "Čtvrtek", "Pátek", "Sobota", "Ned�
 
 def has_daily_menu(text: str, html: str | None = None) -> bool:
     # A heuristic, not proof: extraction still determines whether the requested day exists.
+    keywords = ("polední menu", "denní menu", "menu dne", "obědové menu", "týdenní menu")
     if html is not None:
         soup = BeautifulSoup(html, "html.parser")
-        # Links to a daily menu elsewhere are not evidence of one on this page.
-        for element in soup(["nav", "header", "footer", "a", "script", "style", "noscript"]):
+        for element in soup(["nav", "header", "footer", "script", "style", "noscript"]):
             element.decompose()
+        # Ignore standalone menu links pointing elsewhere, not actual linked menu content.
+        headings = ["h1", "h2", "h3", "h4", "h5", "h6"]
+        for link in soup.find_all("a", href=True):
+            href = link["href"].strip()
+            label = " ".join(link.get_text(" ", strip=True).lower().split())
+            if (
+                href
+                and not href.startswith("#")
+                and label in keywords
+                and not link.find_parent(headings)
+                and not link.find(headings)
+            ):
+                link.decompose()
         text = " ".join((soup.body or soup).get_text(" ", strip=True).split())
     lower = text.lower()
-    keywords = ("polední menu", "denní menu", "menu dne", "obědové menu", "týdenní menu")
     for keyword in keywords:
         for match in re.finditer(re.escape(keyword), lower):
             context = lower[max(0, match.start() - 400) : match.end() + 1200]
