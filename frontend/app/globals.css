@@ -5,25 +5,26 @@
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: #ffffff;
-  --color-secondary: #edf2ed;
-  --color-secondary-foreground: #304a3b;
-  --color-muted: #f3f5f2;
-  --color-muted-foreground: #5e6a62;
-  --color-accent: #edf2ed;
-  --color-accent-foreground: #243e2f;
-  --color-border: #dde4dd;
-  --color-input: #cbd6cc;
-  --color-ring: #64816d;
+  --color-secondary: #ede5d7;
+  --color-secondary-foreground: #3e4935;
+  --color-muted: #f2ecdf;
+  --color-muted-foreground: #736b5b;
+  --color-accent: #f0e7d9;
+  --color-accent-foreground: #413f2b;
+  --color-border: #dcd1bc;
+  --color-input: #cfc3ae;
+  --color-ring: #8d5b41;
   --color-destructive: #ab2929;
-  --color-popover: #ffffff;
-  --color-popover-foreground: #202a23;
+  --color-popover: #fffcf5;
+  --color-popover-foreground: #302f25;
   --font-sans: Arial, Helvetica, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
 }
 
 :root {
-  --background: #fafbf8;
-  --foreground: #202a23;
-  --primary: #365e47;
+  --background: #f7f1e5;
+  --foreground: #302f25;
+  --primary: #86412f;
   color-scheme: light;
 }
 
@@ -33,6 +34,8 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    background-image: radial-gradient(#8a74500d 0.6px, transparent 0.6px);
+    background-size: 5px 5px;
   }
   button:not(:disabled),
   [role="checkbox"]:not([data-disabled]) {
@@ -42,6 +45,6 @@
     color-scheme: light;
   }
   ::selection {
-    background: #dce8dd;
+    background: #e7d6ba;
   }
 }

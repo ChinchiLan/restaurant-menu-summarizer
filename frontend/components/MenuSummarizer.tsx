@@ -49,7 +49,7 @@ export function MenuSummarizer({ initialDate }: { initialDate: string }) {
 
   return (
     <div className="space-y-10">
-      <div className="mx-auto max-w-3xl">
+      <div className="max-w-4xl">
         <MenuForm
           initialDate={initialDate}
           loading={state.status === "loading"}

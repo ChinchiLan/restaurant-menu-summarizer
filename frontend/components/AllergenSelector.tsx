@@ -32,7 +32,7 @@ export function AllergenSelector({ selected, onChange, disabled }: Props) {
             variant="outline"
             disabled={disabled}
             aria-describedby="allergens-help"
-            className="h-11 w-full justify-between bg-white font-normal"
+            className="h-11 w-full justify-between rounded-sm bg-background/35 font-normal shadow-none"
           >
             {selected.length
               ? `${selected.length} allergen${selected.length === 1 ? "" : "s"} excluded`

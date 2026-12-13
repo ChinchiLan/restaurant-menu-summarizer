@@ -57,11 +57,11 @@ export function MenuForm({ initialDate, loading, onSubmit }: Props) {
     <form
       onSubmit={submit}
       noValidate
-      className="rounded-2xl border bg-white p-5 shadow-[0_3px_20px_-14px_#365e4755] sm:p-8"
+      className="relative border border-foreground/20 bg-[#fffcf5] p-5 shadow-[6px_6px_0_0_#e5dbc6] sm:p-8"
     >
-      <div className="mb-7 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">Find the daily menu</h2>
-        <p className="text-xs text-muted-foreground">
+      <div className="mb-7 flex flex-wrap items-baseline justify-between gap-2 border-b border-dashed border-foreground/25 pb-5">
+        <h2 className="font-serif text-2xl sm:text-3xl">Find the daily menu</h2>
+        <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
           URL and date are required
         </p>
       </div>
@@ -83,7 +83,7 @@ export function MenuForm({ initialDate, loading, onSubmit }: Props) {
             onChange={(event) => setUrl(event.target.value)}
             aria-invalid={Boolean(errors.url)}
             aria-describedby={`url-help${errors.url ? " url-error" : ""}`}
-            className="h-12"
+            className="h-12 rounded-sm bg-background/35 shadow-none"
           />
           <p id="url-help" className="text-xs leading-5 text-muted-foreground">
             Link directly to a page with menu text. Menus loaded by scripts,
@@ -109,7 +109,7 @@ export function MenuForm({ initialDate, loading, onSubmit }: Props) {
               onChange={(event) => setDate(event.target.value)}
               aria-invalid={Boolean(errors.date)}
               aria-describedby={`date-help${errors.date ? " date-error" : ""}`}
-              className="h-11"
+              className="h-11 rounded-sm bg-background/35 shadow-none"
             />
             <p
               id="date-help"
@@ -147,7 +147,7 @@ export function MenuForm({ initialDate, loading, onSubmit }: Props) {
                 onChange={(event) => setPrice(event.target.value)}
                 aria-invalid={Boolean(errors.price)}
                 aria-describedby={`price-help${errors.price ? " price-error" : ""}`}
-                className="h-11 pr-14"
+                className="h-11 rounded-sm bg-background/35 pr-14 shadow-none"
               />
               <span className="pointer-events-none absolute top-3 right-3 text-sm text-muted-foreground">
                 CZK
@@ -179,7 +179,7 @@ export function MenuForm({ initialDate, loading, onSubmit }: Props) {
           <Button
             type="submit"
             disabled={loading}
-            className="h-12 w-full rounded-lg text-base sm:text-sm"
+            className="h-12 w-full rounded-sm text-base tracking-wide sm:text-sm"
           >
             {loading ? "Extracting menu…" : "Summarize menu"}
             {!loading && <ArrowRight className="size-4" aria-hidden="true" />}

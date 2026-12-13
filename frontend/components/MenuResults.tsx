@@ -10,9 +10,9 @@ export function MenuResults({ menu }: { menu: RestaurantMenu }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="mb-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-            Extraction result
+            Served from the source
           </p>
-          <h2 className="text-2xl font-semibold break-words">
+          <h2 className="font-serif text-3xl break-words sm:text-4xl">
             {menu.restaurant_name || "Restaurant name unavailable"}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -46,7 +46,7 @@ export function MenuResults({ menu }: { menu: RestaurantMenu }) {
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border bg-white">
+        <div className="overflow-hidden border border-foreground/20 bg-[#fffcf5] p-1 sm:p-2">
           <MenuTable items={menu.menu_items} />
         </div>
       )}
