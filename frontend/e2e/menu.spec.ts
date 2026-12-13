@@ -15,7 +15,7 @@ test("form, loading, results and mobile layout", async ({ page }) => {
   });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "The menu, made simple." }),
+    page.getByRole("heading", { name: "Restaurant Menu Summarizer" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Summarize menu" }).click();
   await expect(

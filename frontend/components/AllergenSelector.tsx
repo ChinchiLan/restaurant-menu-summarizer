@@ -20,7 +20,7 @@ interface Props {
 export function AllergenSelector({ selected, onChange, disabled }: Props) {
   return (
     <div className="space-y-2.5">
-      <Label htmlFor="allergens">
+      <Label htmlFor="allergens" className="sr-only">
         Exclude allergens{" "}
         <span className="font-normal text-muted-foreground">Optional</span>
       </Label>
@@ -32,11 +32,11 @@ export function AllergenSelector({ selected, onChange, disabled }: Props) {
             variant="outline"
             disabled={disabled}
             aria-describedby="allergens-help"
-            className="h-11 w-full justify-between rounded-sm bg-background/35 font-normal shadow-none"
+            className="h-10 w-full justify-between rounded-full border-transparent bg-muted px-4 font-normal text-muted-foreground shadow-none"
           >
             {selected.length
               ? `${selected.length} allergen${selected.length === 1 ? "" : "s"} excluded`
-              : "Select allergens to exclude"}
+              : "Exclude allergens"}
             <ChevronDown
               className="size-4 text-muted-foreground"
               aria-hidden="true"
@@ -90,10 +90,7 @@ export function AllergenSelector({ selected, onChange, disabled }: Props) {
           </fieldset>
         </PopoverContent>
       </Popover>
-      <p
-        id="allergens-help"
-        className="text-xs leading-5 text-muted-foreground"
-      >
+      <p id="allergens-help" className="sr-only">
         Meals with unavailable allergen details are excluded when a filter is
         selected.
       </p>

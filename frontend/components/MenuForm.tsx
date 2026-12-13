@@ -54,51 +54,58 @@ export function MenuForm({ initialDate, loading, onSubmit }: Props) {
   }
 
   return (
-    <form
-      onSubmit={submit}
-      noValidate
-      className="relative border border-foreground/20 bg-[#fffcf5] p-5 shadow-[6px_6px_0_0_#e5dbc6] sm:p-8"
-    >
-      <div className="mb-7 flex flex-wrap items-baseline justify-between gap-2 border-b border-dashed border-foreground/25 pb-5">
-        <h2 className="font-serif text-2xl sm:text-3xl">Find the daily menu</h2>
-        <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
-          URL and date are required
-        </p>
-      </div>
-      <fieldset disabled={loading} className="space-y-6">
-        <div className="space-y-2.5">
-          <Label htmlFor="url">
-            Restaurant menu URL <span aria-hidden="true">*</span>
+    <form onSubmit={submit} noValidate className="space-y-4">
+      <fieldset disabled={loading} className="space-y-4">
+        <div>
+          <Label htmlFor="url" className="sr-only">
+            Restaurant menu URL
           </Label>
-          <Input
-            id="url"
-            name="url"
-            type="url"
-            inputMode="url"
-            autoComplete="url"
-            required
-            maxLength={2048}
-            placeholder="https://restaurant.cz/poledni-menu"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            aria-invalid={Boolean(errors.url)}
-            aria-describedby={`url-help${errors.url ? " url-error" : ""}`}
-            className="h-12 rounded-sm bg-background/35 shadow-none"
-          />
-          <p id="url-help" className="text-xs leading-5 text-muted-foreground">
-            Link directly to a page with menu text. Menus loaded by scripts,
-            images or PDFs may not be readable.
+          <div className="flex items-center gap-2 rounded-2xl border border-black/5 bg-white p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring/40">
+            <Input
+              id="url"
+              name="url"
+              type="url"
+              inputMode="url"
+              autoComplete="url"
+              required
+              maxLength={2048}
+              placeholder="Paste a menu link…"
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              aria-invalid={Boolean(errors.url)}
+              aria-describedby={errors.url ? "url-error" : "url-help"}
+              className="h-12 flex-1 border-0 bg-transparent px-3 shadow-none focus-visible:ring-0"
+            />
+            <Button
+              type="submit"
+              disabled={loading}
+              aria-label={loading ? "Extracting menu…" : "Summarize menu"}
+              className="h-11 shrink-0 rounded-xl px-4 sm:px-5"
+            >
+              <span className="hidden sm:inline">
+                {loading ? "Extracting menu…" : "Summarize menu"}
+              </span>
+              <ArrowRight className="size-5" aria-hidden="true" />
+            </Button>
+          </div>
+          <p id="url-help" className="sr-only">
+            Required. Link directly to a page containing menu text.
           </p>
           {errors.url && (
-            <p id="url-error" role="alert" className="text-sm text-destructive">
+            <p
+              id="url-error"
+              role="alert"
+              className="mt-2 text-sm text-destructive"
+            >
               {errors.url}
             </p>
           )}
         </div>
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div className="space-y-2.5">
-            <Label htmlFor="date">
-              Menu date <span aria-hidden="true">*</span>
+
+        <div className="grid grid-cols-2 items-start gap-2 sm:flex sm:flex-wrap">
+          <div className="min-w-0">
+            <Label htmlFor="date" className="sr-only">
+              Menu date
             </Label>
             <Input
               id="date"
@@ -108,31 +115,25 @@ export function MenuForm({ initialDate, loading, onSubmit }: Props) {
               value={date}
               onChange={(event) => setDate(event.target.value)}
               aria-invalid={Boolean(errors.date)}
-              aria-describedby={`date-help${errors.date ? " date-error" : ""}`}
-              className="h-11 rounded-sm bg-background/35 shadow-none"
+              aria-describedby={errors.date ? "date-error" : "date-help"}
+              className="h-10 w-full rounded-full border-transparent bg-muted px-3 text-sm shadow-none sm:w-40"
             />
-            <p
-              id="date-help"
-              className="text-xs leading-5 text-muted-foreground"
-            >
-              Defaults to today in Prague. Choose a date listed on the page.
+            <p id="date-help" className="sr-only">
+              Required. Defaults to today in Prague; choose a date on the menu.
             </p>
             {errors.date && (
               <p
                 id="date-error"
                 role="alert"
-                className="text-sm text-destructive"
+                className="mt-2 text-sm text-destructive"
               >
                 {errors.date}
               </p>
             )}
           </div>
-          <div className="space-y-2.5">
-            <Label htmlFor="price">
-              Maximum price{" "}
-              <span className="font-normal text-muted-foreground">
-                Optional
-              </span>
+          <div className="min-w-0">
+            <Label htmlFor="price" className="sr-only">
+              Maximum price (optional, CZK)
             </Label>
             <div className="relative">
               <Input
@@ -142,52 +143,44 @@ export function MenuForm({ initialDate, loading, onSubmit }: Props) {
                 min="0.01"
                 step="0.01"
                 inputMode="decimal"
-                placeholder="No limit"
+                placeholder="Max. price"
                 value={price}
                 onChange={(event) => setPrice(event.target.value)}
                 aria-invalid={Boolean(errors.price)}
-                aria-describedby={`price-help${errors.price ? " price-error" : ""}`}
-                className="h-11 rounded-sm bg-background/35 pr-14 shadow-none"
+                aria-describedby={errors.price ? "price-error" : undefined}
+                className="h-10 w-full rounded-full border-transparent bg-muted pr-12 pl-4 text-sm shadow-none sm:w-40"
               />
-              <span className="pointer-events-none absolute top-3 right-3 text-sm text-muted-foreground">
+              <span className="pointer-events-none absolute top-3 right-4 text-xs text-muted-foreground">
                 CZK
               </span>
             </div>
-            <p
-              id="price-help"
-              className="text-xs leading-5 text-muted-foreground"
-            >
-              Per item. Meals without a listed price won’t match a budget.
-            </p>
             {errors.price && (
               <p
                 id="price-error"
                 role="alert"
-                className="text-sm text-destructive"
+                className="mt-2 text-sm text-destructive"
               >
                 {errors.price}
               </p>
             )}
           </div>
+          <div className="col-span-2 sm:min-w-48">
+            <AllergenSelector
+              selected={allergens}
+              onChange={setAllergens}
+              disabled={loading}
+            />
+          </div>
         </div>
-        <AllergenSelector
-          selected={allergens}
-          onChange={setAllergens}
-          disabled={loading}
-        />
-        <div className="border-t pt-6">
-          <Button
-            type="submit"
-            disabled={loading}
-            className="h-12 w-full rounded-sm text-base tracking-wide sm:text-sm"
-          >
-            {loading ? "Extracting menu…" : "Summarize menu"}
-            {!loading && <ArrowRight className="size-4" aria-hidden="true" />}
-          </Button>
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            Extraction may take up to 90 seconds.
+        <p className="text-xs text-muted-foreground">
+          URL and date required. Budget and allergens optional.
+        </p>
+        {(price || allergens.length > 0) && (
+          <p className="text-xs leading-5 text-muted-foreground">
+            Meals with unavailable prices or allergen details may be excluded by
+            your filters.
           </p>
-        </div>
+        )}
       </fieldset>
     </form>
   );

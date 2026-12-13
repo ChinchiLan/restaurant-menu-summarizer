@@ -61,11 +61,6 @@ export function MenuSummarizer({ initialDate }: { initialDate: string }) {
         tabIndex={-1}
         className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {state.status === "idle" && (
-          <p className="text-center text-sm text-muted-foreground">
-            Your extracted menu will appear here.
-          </p>
-        )}
         {state.status === "loading" && (
           <div
             role="status"

@@ -95,8 +95,8 @@ it("shows initial/loading/success states and prevents duplicate submissions", as
   vi.stubGlobal("fetch", fetchMock);
   render(<MenuSummarizer initialDate="2026-12-13" />);
   expect(
-    screen.getByText("Your extracted menu will appear here."),
-  ).toBeVisible();
+    screen.queryByRole("region", { name: "Menu results" }),
+  ).not.toBeInTheDocument();
   await user.type(
     screen.getByLabelText(/Restaurant menu URL/),
     "https://restaurant.cz/menu",

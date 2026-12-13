@@ -43,10 +43,7 @@ export function MenuTable({ items }: { items: MenuItem[] }) {
         {items.map((item, index) => (
           <TableRow key={`${index}-${item.name}`}>
             <TableCell className="py-5 pl-4 align-top break-words whitespace-normal sm:pl-6">
-              <span
-                lang="cs"
-                className="font-serif text-base leading-6 sm:text-lg"
-              >
+              <span lang="cs" className="text-sm font-medium leading-6">
                 {item.name}
               </span>
               <span className="mt-2 block text-xs leading-5 text-muted-foreground md:hidden">
