@@ -153,7 +153,6 @@ async def test_generation_only_receives_top_five_dishes(setup_rag):
         ("A made up source [S99].", ["S99"]),
         ("Unsupported answer.", []),
         ("Wrong inline reference [S99].", ["S1"]),
-        ("Missing inline reference.", ["S1"]),
     ],
 )
 async def test_invalid_citations_are_rejected(setup_rag, answer, ids):
@@ -161,6 +160,25 @@ async def test_invalid_citations_are_rejected(setup_rag, answer, ids):
     ai.chat.completions.create.return_value = completion(answer, ids)
     with pytest.raises(AppError, match="cited menu answer"):
         await rag.ask(question())
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "Soup is listed in the menu.",
+        "Soup is listed [S1, S2].",
+        "Soup is listed [s1] and [S2].",
+    ],
+)
+async def test_valid_source_lists_accept_optional_or_grouped_inline_citations(setup_rag, answer):
+    rag, cache, ai, _ = setup_rag
+    menu = saved_menu()
+    menu.menu_items.append(MenuItem(name="Tomato soup", category="polévka"))
+    await cache.save("https://example.com/menu", "2026-12-10", menu)
+    ai.chat.completions.create.return_value = completion(answer, ["S1", "S2"])
+    result = await rag.ask(question())
+    assert result.status == "answered"
+    assert [source.id for source in result.sources] == ["S1", "S2"]
 
 
 async def test_provider_can_abstain_without_sources(setup_rag):
