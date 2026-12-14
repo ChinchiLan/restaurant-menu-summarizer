@@ -96,6 +96,24 @@ async def test_answer_uses_retrieved_context_and_server_owned_sources(setup_rag)
     assert '"allergens": null' in context["excerpts"][0]["text"]
 
 
+async def test_generic_soup_answer_preserves_complete_explanation_and_source(setup_rag):
+    rag, cache, ai, _ = setup_rag
+    menu = saved_menu(name="polévka dle denní nabídky", price=79)
+    menu.menu_items[0].weight = "200 ml"
+    await cache.save("https://example.com/menu", "2026-12-10", menu)
+    explanation = (
+        "U Lípy lists a 200 ml soup of the day for 79 CZK, "
+        "but the saved menu does not name the specific soup."
+    )
+    ai.chat.completions.create.return_value = completion(explanation, ["S1"])
+    result = await rag.ask(question())
+    assert result.answer == explanation
+    assert result.sources[0].meal_name == "polévka dle denní nabídky"
+    context = json.loads(ai.chat.completions.create.call_args.kwargs["messages"][1]["content"])
+    excerpt = json.loads(context["excerpts"][0]["text"])
+    assert excerpt["price"] == 79 and excerpt["weight"] == "200 ml"
+
+
 async def test_empty_or_wrong_date_never_calls_provider(setup_rag):
     rag, _, ai, _ = setup_rag
     result = await rag.ask(question("2026-12-11"))
