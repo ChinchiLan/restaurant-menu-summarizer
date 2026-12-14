@@ -8,11 +8,13 @@ from fastapi import FastAPI
 from openai import AsyncOpenAI
 
 from menu_api.api.handlers import register_error_handlers
+from menu_api.api.questions import router as questions_router
 from menu_api.api.routes import router
 from menu_api.core.config import Settings
 from menu_api.services.cache import MenuCache
 from menu_api.services.llm import MenuLLM
 from menu_api.services.menu import MenuService
+from menu_api.services.rag import MenuRAG
 from menu_api.services.scraper import Scraper
 
 
@@ -47,6 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.menu_service = MenuService(
                 cache, Scraper(http, settings.max_page_bytes), MenuLLM(client, settings.model)
             )
+            app.state.menu_rag = MenuRAG(cache, client, settings.model)
             yield
 
     app = FastAPI(
@@ -58,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     register_error_handlers(app)
     app.include_router(router)
+    app.include_router(questions_router)
     return app
 
 

@@ -44,6 +44,8 @@ Vitest covers invalid URL/date/budget/allergen inputs, Prague midnight/DST offse
 
 ## Limits
 
+The optional **Ask about saved menus** section uses `MenuQuestions.tsx` and `/api/ask` for cited answers over existing cached dishes. It shares the private server proxy with summarization. See [RAG notes](../docs/rag.md) for retrieval, cache expiry, API costs and limitations. The existing filters do not apply to questions.
+
 Deployment-tooling verification on 13 December 2026: a clean GitHub Actions install passed frontend lint, types, 45 unit/component tests, production build and four Chromium browser tests. Both Docker images built and started successfully; proxy authentication, browser-asset secret scanning and cache-volume persistence passed. The Python suite now has 100 tests and 34 subtests. Local Docker and a real Azure deployment remain untested.
 
 Verification on 13 December 2026: production build, TypeScript, ESLint, 45 Vitest tests and 4 desktop/mobile Playwright tests passed. The existing 67 Python tests (34 subtests) and 83 legacy Node tests also passed. A real request through Next.js reached FastAPI and returned its expected unsafe-URL validation error; successful extraction displays used mocked data, without paid model calls. The generated browser assets were scanned for the configured backend/OpenAI key values and neither was present. Documentation links and the `npm ci --dry-run` installation plan were checked. A full fresh `npm ci` and public cloud deployment were not exercised.

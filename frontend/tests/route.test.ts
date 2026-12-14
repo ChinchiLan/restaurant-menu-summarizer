@@ -71,6 +71,35 @@ describe("server-side proxy", () => {
     ).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it.each([3001, 3002])(
+    "accepts the browser Host through standalone or tunnel port %s",
+    async (port) => {
+      fetchMock.mockResolvedValue(Response.json(menu));
+      const response = await POST(
+        new Request("http://0.0.0.0:3001/api/summarize", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Host: `127.0.0.1:${port}`,
+            Origin: `http://127.0.0.1:${port}`,
+          },
+          body: JSON.stringify(payload),
+        }),
+      );
+      expect(response.status).toBe(200);
+    },
+  );
+  it("does not trust a spoofed forwarded host", async () => {
+    const response = await POST(
+      request(payload, {
+        Host: "localhost:3001",
+        Origin: "https://attacker.example",
+        "x-forwarded-host": "attacker.example",
+      }),
+    );
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it("rejects non-JSON calls", async () => {
     expect(
       (await POST(request(payload, { "Content-Type": "text/plain" }))).status,

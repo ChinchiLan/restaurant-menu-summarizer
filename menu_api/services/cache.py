@@ -87,3 +87,22 @@ class MenuCache:
                 (url, requested_date, self.clock(), menu.model_dump_json()),
             )
             await db.commit()
+
+    async def menus_for_date(self, requested_date: str) -> list[tuple[str, RestaurantMenu]]:
+        """Only current, unfiltered extractions; expired menus never enter retrieval."""
+        async with self.lock:
+            async with self.connection().execute(
+                "SELECT url, data FROM python_menu_cache "
+                "WHERE requested_date = ? AND cached_day = ? ORDER BY url",
+                (requested_date, self.clock()),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        menus = []
+        for url, data in rows:
+            try:
+                menu = RestaurantMenu.model_validate_json(data)
+            except ValidationError:
+                continue
+            if menu.date.isoformat() == requested_date and menu.daily_menu and menu.menu_items:
+                menus.append((url, menu))
+        return menus

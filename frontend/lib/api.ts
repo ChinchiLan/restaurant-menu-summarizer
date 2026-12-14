@@ -1,5 +1,11 @@
 import type { RestaurantMenu, SummarizeRequest } from "@/types/menu";
 import { restaurantMenuSchema } from "@/lib/validation";
+import {
+  askResponseSchema,
+  type AskRequest,
+  type AskResponse,
+} from "@/lib/rag";
+import type { z } from "zod";
 
 export class MenuApiError extends Error {
   constructor(
@@ -15,8 +21,24 @@ export async function summarizeMenu(
   payload: SummarizeRequest,
   signal?: AbortSignal,
 ): Promise<RestaurantMenu> {
+  return requestData("/api/summarize", payload, restaurantMenuSchema, signal);
+}
+
+export async function askMenus(
+  payload: AskRequest,
+  signal?: AbortSignal,
+): Promise<AskResponse> {
+  return requestData("/api/ask", payload, askResponseSchema, signal);
+}
+
+async function requestData<T>(
+  path: string,
+  payload: unknown,
+  schema: z.ZodType<T>,
+  signal?: AbortSignal,
+): Promise<T> {
   try {
-    const response = await fetch("/api/summarize", {
+    const response = await fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -35,10 +57,10 @@ export async function summarizeMenu(
           : "frontend/requestFailed",
       );
     }
-    const result = restaurantMenuSchema.safeParse(body);
+    const result = schema.safeParse(body);
     if (!result.success)
       throw new MenuApiError(
-        "The server returned an unexpected menu format.",
+        "The server returned an unexpected response format.",
         "frontend/invalidResponse",
       );
     return result.data;
@@ -49,7 +71,7 @@ export async function summarizeMenu(
       ["TimeoutError", "AbortError"].includes(error.name)
     ) {
       throw new MenuApiError(
-        "The request timed out. Extraction can take up to 90 seconds; please try again.",
+        "The request timed out. Please try again.",
         "frontend/timeout",
       );
     }
