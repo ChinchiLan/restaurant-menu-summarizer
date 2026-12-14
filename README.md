@@ -13,6 +13,7 @@ The project started as a TypeScript/Express API. Python is now the primary backe
 - SQLite cache keyed by URL and date, expiring at the next Europe/Prague calendar day. Preferences are applied after caching.
 - Unknown prices/allergens preserved as `null`; explicit, predictable filtering rules.
 - Interactive API documentation, health checks and diagnostic logs.
+- Questions over cached menus using embedding retrieval, cited LLM answers and explicit empty/insufficient-information states.
 - Automated API, scraper, model-adapter, configuration and cache tests using mocked external calls.
 
 ## Run locally (PowerShell)
@@ -82,8 +83,9 @@ The browser sends only the menu URL, date and optional filters to Next.js `/api/
 | `components/MenuSummarizer.tsx` | Local React request state, loading, errors and results |
 | `components/MenuForm.tsx`, `AllergenSelector.tsx` | Accessible inputs and all 14 allergen exclusions |
 | `components/MenuResults.tsx`, `MenuTable.tsx` | Distinct empty states, responsive results, unknown-value labels |
+| `components/MenuQuestions.tsx` | Questions over cached menus with original source links |
 | `components/ui/` | Locally owned shadcn/ui primitives |
-| `app/api/summarize/route.ts` | Private-key proxy, bounded input, validation and timeout handling |
+| `app/api/summarize/route.ts`, `app/api/ask/route.ts`, `lib/server-proxy.ts` | Private-key proxy, bounded input, validation and timeout handling |
 | `lib/`, `types/` | Client API calls, boundary validation, dates, static allergens and API types |
 | `tests/`, `e2e/` | Mocked unit/component/proxy tests and desktop/mobile browser tests |
 
@@ -230,6 +232,12 @@ Stop your development servers first to free ports 3000 and 3001. Open <http://12
 Both containers run as non-root users and have health checks. Compose waits for FastAPI before starting Next.js. The Python cache is stored in the `python-menu-data` named volume; `down` keeps it, while `down --volumes` deletes it. The Next.js image uses standalone output and includes the generated browser assets. Host ports bind only to localhost. `compose.python.yml` remains available for a backend-only container, and `docker-compose.yml` retains the legacy TypeScript setup; always specify `-f` explicitly.
 
 Docker is unavailable on the development machine. The CI container job builds both images, checks startup and proxy authentication, scans browser assets for the test key and verifies that the volume survives container recreation. It uses no real OpenAI key.
+
+## Questions over saved menus (RAG)
+
+After summarizing one or more menus, open **Ask about saved menus** and ask a question for the same date. The backend retrieves related dish excerpts using embeddings, then generates an answer with original source links. It can return “no saved menus” or “not enough information”. This searches the existing unfiltered daily cache; it adds no user accounts or recommendation engine. Embedding and answer calls use your existing OpenAI key and incur API usage only when you ask a question.
+
+See [RAG implementation, API example and limitations](docs/rag.md). The existing `POST /api/summarize` response is unchanged; questions use the authenticated `POST /api/ask` endpoint.
 
 ## CI and Azure infrastructure
 

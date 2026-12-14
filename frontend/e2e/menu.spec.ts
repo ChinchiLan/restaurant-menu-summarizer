@@ -1,6 +1,47 @@
 import { test, expect } from "@playwright/test";
 import { menu } from "../tests/fixtures";
 
+test("asks about saved menus and shows original sources", async ({ page }) => {
+  await page.route("**/api/ask", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      question: "What soups are listed?",
+      date: "2026-12-10",
+    });
+    expect(route.request().headers()["x-api-key"]).toBeUndefined();
+    await route.fulfill({
+      json: {
+        status: "answered",
+        answer: "Vegetable soup is listed for 55 CZK [S1].",
+        sources: [
+          {
+            id: "S1",
+            restaurant_name: "Test restaurant",
+            meal_name: "Vegetable soup",
+            date: "2026-12-10",
+            url: "https://example.com/menu",
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/");
+  await page.getByText("Ask about saved menus", { exact: true }).click();
+  await page.getByLabel("Your question").fill("What soups are listed?");
+  await page.getByLabel("Date to search").fill("2026-12-10");
+  await page.getByRole("button", { name: "Ask menus", exact: true }).click();
+  await expect(
+    page.getByText("Vegetable soup is listed for 55 CZK [S1]."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Test restaurant/ }),
+  ).toHaveAttribute("href", "https://example.com/menu");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
 test("form, loading, results and mobile layout", async ({ page }) => {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {

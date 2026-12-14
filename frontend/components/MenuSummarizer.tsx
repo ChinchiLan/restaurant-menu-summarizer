@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MenuForm } from "@/components/MenuForm";
 import { MenuResults } from "@/components/MenuResults";
+import { MenuQuestions } from "@/components/MenuQuestions";
 import { MenuApiError, summarizeMenu } from "@/lib/api";
 import type { RestaurantMenu, SummarizeRequest } from "@/types/menu";
 
@@ -96,6 +97,7 @@ export function MenuSummarizer({ initialDate }: { initialDate: string }) {
           </div>
         )}
       </div>
+      <MenuQuestions initialDate={initialDate} />
     </div>
   );
 }
